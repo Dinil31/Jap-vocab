@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>N5 Vocab Master - Hardcore Kanji Mode</title>
+    <style>
+        /* Vibrant, Modern CSS */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* Top Bar */
+        #header-bar {
+            width: 100%;
+            max-width: 450px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        select {
+            padding: 10px 15px;
+            border-radius: 12px;
+            border: none;
+            font-size: 1rem;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            outline: none;
+            cursor: pointer;
+        }
+
+        #progress-text {
+            background: white;
+            padding: 10px 15px;
+            border-radius: 12px;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        #game-container, #end-screen {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px 30px;
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            text-align: center;
+            width: 100%;
+            max-width: 450px;
+        }
+
+        #end-screen { display: none; }
+
+        .vocab-card {
+            margin-bottom: 20px;
+            background: #fff;
+            padding: 20px;
+            border-radius: 16px;
+            border: 3px solid #ff9a9e;
+            box-shadow: 0 8px 15px rgba(255, 154, 158, 0.3);
+            position: relative;
+            min-height: 140px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* JLPT Badge Styles */
+        .jlpt-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .jlpt-n5 { background: #0984e3; } /* Blue */
+        .jlpt-n4 { background: #00b894; } /* Green */
+        .jlpt-n3 { background: #fdcb6e; color: #2d3436; } /* Yellow */
+        .jlpt-n2 { background: #e17055; } /* Orange */
+        .jlpt-n1 { background: #d63031; } /* Red */
+        .jlpt-none { background: #b2bec3; } /* Grey for katakana/kana only */
+
+        #kanji-display {
+            font-size: 3.2rem;
+            font-weight: 800;
+            margin: 0;
+            color: #2d3436;
+        }
+
+        #kana-display {
+            font-size: 1.3rem;
+            color: #636e72;
+            margin: 10px 0 0 0;
+            font-weight: bold;
+            display: none; /* Hidden by default now! */
+        }
+
+        #hint-btn {
+            margin-top: 15px;
+            padding: 8px 15px;
+            font-size: 0.9rem;
+            background: #dfe6e9;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #2d3436;
+            transition: all 0.2s;
+        }
+        #hint-btn:hover { background: #b2bec3; }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        button.choice-btn {
+            padding: 15px 5px;
+            font-size: 0.95rem;
+            border: none;
+            background: #f0f3f8;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 700;
+            color: #2d3436;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            min-height: 80px;
+        }
+
+        button.choice-btn .emoji { font-size: 1.5rem; }
+        button.choice-btn:hover { background: #e0e6ed; transform: scale(1.05); }
+
+        button.action-btn {
+            width: 100%;
+            padding: 15px;
+            margin-top: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            color: white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: transform 0.2s ease;
+        }
+        button.action-btn:hover { transform: scale(1.02); }
+        .btn-blue { background: #0984e3; }
+        .btn-orange { background: #e17055; }
+
+        .correct { background: #00b894 !important; color: white !important; transform: scale(1.05) !important; }
+        .wrong { background: #d63031 !important; color: white !important; animation: shake 0.4s; }
+        .show-correct { background: #00b894 !important; color: white !important; opacity: 0.8; border: 2px dashed #fff; }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-10px); }
+            100% { transform: translateX(0); }
+        }
+
+        #feedback { font-size: 1.5rem; height: 30px; margin-top: 20px; font-weight: bold; }
+        
+        #mistakes-list {
+            text-align: left;
+            max-height: 250px;
+            overflow-y: auto;
+            background: #fdfdfd;
+            padding: 15px;
+            border-radius: 12px;
+            border: 2px solid #ff7675;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+        .mistake-item { border-bottom: 1px solid #eee; padding: 5px 0; }
+    </style>
+</head>
+<body>
+
+    <div id="header-bar">
+        <select id="lesson-select" onchange="startLesson()">
+            <option value="lesson1">Lesson 1 (53 words)</option>
+            <option value="lesson2">Lesson 2 (47 words)</option>
+        </select>
+        <div id="progress-text">0 / 0</div>
+    </div>
+
+    <div id="game-container">
+        <div class="vocab-card">
+            <span id="jlpt-badge" class="jlpt-badge jlpt-n5">N5</span>
+            <p id="kanji-display">...</p>
+            <p id="kana-display">...</p>
+            <button id="hint-btn" onclick="showKana()">👀 Show Reading</button>
+        </div>
+        <div class="options-grid" id="options-container"></div>
+        <div id="feedback"></div>
+    </div>
+
+    <div id="end-screen">
+        <h1 id="score-title">Lesson Complete!</h1>
+        <h2 id="final-score">Score: 0 / 0</h2>
+        
+        <div id="mistakes-container">
+            <p style="color: #d63031; font-weight: bold;">Words to review:</p>
+            <div id="mistakes-list"></div>
+            <button class="action-btn btn-orange" id="retry-btn" onclick="retryMistakes()">Retry Mistakes 🔄</button>
+        </div>
+        
+        <button class="action-btn btn-blue" onclick="startLesson()">Restart Full Lesson 🚀</button>
+    </div>
+
+    <script>
+        // Dictionary updated with JLPT Tags! 
+        // If kanji === kana, the app will automatically skip the hint button and just show the word.
+        const dictionary = {
+            lesson1: [
+                { kanji: "私", kana: "わたし", meaning: "I, me", emoji: "🙋", jlpt: "N5" },
+                { kanji: "私たち", kana: "わたしたち", meaning: "We", emoji: "🧑‍🤝‍🧑", jlpt: "N5" },
+                { kanji: "あなた", kana: "あなた", meaning: "You", emoji: "🫵", jlpt: "None" },
+                { kanji: "あの人", kana: "あのひと", meaning: "That person", emoji: "🚶", jlpt: "N5" },
+                { kanji: "あの方", kana: "あのかた", meaning: "That person (polite)", emoji: "🤵", jlpt: "N4" },
+                { kanji: "皆さん", kana: "みなさん", meaning: "Everyone", emoji: "🙌", jlpt: "N4" },
+                { kanji: "～さん", kana: "～さん", meaning: "Mr. / Ms.", emoji: "📛", jlpt: "N5" },
+                { kanji: "～ちゃん", kana: "～ちゃん", meaning: "Suffix for children", emoji: "👶", jlpt: "None" },
+                { kanji: "～くん", kana: "～くん", meaning: "Suffix for boys", emoji: "👦", jlpt: "None" },
+                { kanji: "～人", kana: "～じん", meaning: "Nationality suffix", emoji: "🌍", jlpt: "N5" },
+                { kanji: "先生", kana: "せんせい", meaning: "Teacher (others)", emoji: "👨‍🏫", jlpt: "N5" },
+                { kanji: "教師", kana: "きょうし", meaning: "Teacher (oneself)", emoji: "📝", jlpt: "N4" },
+                { kanji: "学生", kana: "がくせい", meaning: "Student", emoji: "🎒", jlpt: "N5" },
+                { kanji: "会社員", kana: "かいしゃいん", meaning: "Company employee", emoji: "💼", jlpt: "N4" },
+                { kanji: "社員", kana: "しゃいん", meaning: "Employee of ~", emoji: "🏢", jlpt: "N4" },
+                { kanji: "銀行員", kana: "ぎんこういん", meaning: "Bank employee", emoji: "🏦", jlpt: "N4" },
+                { kanji: "医者", kana: "いしゃ", meaning: "Medical doctor", emoji: "🩺", jlpt: "N4" },
+                { kanji: "研究者", kana: "けんきゅうしゃ", meaning: "Researcher", emoji: "🔬", jlpt: "N3" },
+                { kanji: "エンジニア", kana: "エンジニア", meaning: "Engineer", emoji: "⚙️", jlpt: "None" },
+                { kanji: "大学", kana: "だいがく", meaning: "University", emoji: "🎓", jlpt: "N5" },
+                { kanji: "病院", kana: "びょういん", meaning: "Hospital", emoji: "🏥", jlpt: "N4" },
+                { kanji: "電気", kana: "でんき", meaning: "Electricity, light", emoji: "💡", jlpt: "N5" },
+                { kanji: "だれ", kana: "だれ", meaning: "Who", emoji: "❓", jlpt: "N5" },
+                { kanji: "どなた", kana: "どなた", meaning: "Who (polite)", emoji: "🧐", jlpt: "N4" },
+                { kanji: "～歳", kana: "～さい", meaning: "...years old", emoji: "🕯️", jlpt: "N5" },
+                { kanji: "何歳", kana: "なんさい", meaning: "How old", emoji: "🎂", jlpt: "N5" },
+                { kanji: "おいくつ", kana: "おいくつ", meaning: "How old (polite)", emoji: "🍷", jlpt: "None" },
+                { kanji: "はい", kana: "はい", meaning: "Yes", emoji: "⭕", jlpt: "N5" },
+                { kanji: "いいえ", kana: "いいえ", meaning: "No", emoji: "❌", jlpt: "N5" },
+                { kanji: "失礼ですが", kana: "しつれいですが", meaning: "Excuse me, but", emoji: "🙇", jlpt: "N4" },
+                { kanji: "お名前は？", kana: "おなまえは？", meaning: "May I have your name?", emoji: "🪪", jlpt: "N5" },
+                { kanji: "初めまして", kana: "はじめまして", meaning: "How do you do?", emoji: "🤝", jlpt: "N5" },
+                { kanji: "どうぞよろしくお願いします", kana: "どうぞよろしくおねがいします", meaning: "Pleased to meet you", emoji: "✨", jlpt: "N5" },
+                { kanji: "こちらは～さんです", kana: "こちらは～さんです", meaning: "This is Mr./Ms. ~", emoji: "💁", jlpt: "N5" },
+                { kanji: "～から来ました", kana: "～からきました", meaning: "I came from ~", emoji: "✈️", jlpt: "N5" },
+                { kanji: "アメリカ", kana: "アメリカ", meaning: "USA", emoji: "🇺🇸", jlpt: "None" },
+                { kanji: "イギリス", kana: "イギリス", meaning: "UK", emoji: "🇬🇧", jlpt: "None" },
+                { kanji: "インド", kana: "インド", meaning: "India", emoji: "🇮🇳", jlpt: "None" },
+                { kanji: "インドネシア", kana: "インドネシア", meaning: "Indonesia", emoji: "🇮🇩", jlpt: "None" },
+                { kanji: "韓国", kana: "かんこく", meaning: "South Korea", emoji: "🇰🇷", jlpt: "N4" },
+                { kanji: "タイ", kana: "タイ", meaning: "Thailand", emoji: "🇹🇭", jlpt: "None" },
+                { kanji: "中国", kana: "ちゅうごく", meaning: "China", emoji: "🇨🇳", jlpt: "N5" },
+                { kanji: "ドイツ", kana: "ドイツ", meaning: "Germany", emoji: "🇩🇪", jlpt: "None" },
+                { kanji: "日本", kana: "にほん", meaning: "Japan", emoji: "🇯🇵", jlpt: "N5" },
+                { kanji: "フランス", kana: "フランス", meaning: "France", emoji: "🇫🇷", jlpt: "None" },
+                { kanji: "ブラジル", kana: "ブラジル", meaning: "Brazil", emoji: "🇧🇷", jlpt: "None" },
+                { kanji: "IMC", kana: "アイエムシー", meaning: "IMC (Co.)", emoji: "🏢", jlpt: "None" },
+                { kanji: "パワー電気", kana: "パワーでんき", meaning: "Power Electric", emoji: "⚡", jlpt: "N5" },
+                { kanji: "ブラジルエアー", kana: "ブラジルエアー", meaning: "Brazil Air", emoji: "✈️", jlpt: "None" },
+                { kanji: "AKC", kana: "エーケーシー", meaning: "AKC Institute", emoji: "🏫", jlpt: "None" },
+                { kanji: "神戸病院", kana: "こうべびょういん", meaning: "Kobe Hospital", emoji: "🏥", jlpt: "N4" },
+                { kanji: "さくら大学", kana: "さくらだいがく", meaning: "Sakura University", emoji: "🌸", jlpt: "N5" },
+                { kanji: "富士大学", kana: "ふじだいがく", meaning: "Fuji University", emoji: "🗻", jlpt: "N5" }
+            ],
+            lesson2: [
+                { kanji: "これ", kana: "これ", meaning: "This (thing here)", emoji: "👇", jlpt: "N5" },
+                { kanji: "それ", kana: "それ", meaning: "That (thing near you)", emoji: "👉", jlpt: "N5" },
+                { kanji: "あれ", kana: "あれ", meaning: "That (thing over there)", emoji: "👆", jlpt: "N5" },
+                { kanji: "この～", kana: "この～", meaning: "This ~, this ~ here", emoji: "📦", jlpt: "N5" },
+                { kanji: "その～", kana: "その～", meaning: "That ~, that ~ near you", emoji: "📦", jlpt: "N5" },
+                { kanji: "あの～", kana: "あの～", meaning: "That ~, that ~ over there", emoji: "📦", jlpt: "N5" },
+                { kanji: "本", kana: "ほん", meaning: "Book", emoji: "📕", jlpt: "N5" },
+                { kanji: "辞書", kana: "じしょ", meaning: "Dictionary", emoji: "📙", jlpt: "N4" },
+                { kanji: "雑誌", kana: "ざっし", meaning: "Magazine", emoji: "📰", jlpt: "N3" },
+                { kanji: "新聞", kana: "しんぶん", meaning: "Newspaper", emoji: "🗞️", jlpt: "N5" },
+                { kanji: "ノート", kana: "ノート", meaning: "Notebook", emoji: "📓", jlpt: "None" },
+                { kanji: "手帳", kana: "てちょう", meaning: "Pocket notebook", emoji: "📝", jlpt: "N3" },
+                { kanji: "名刺", kana: "めいし", meaning: "Business card", emoji: "🪪", jlpt: "N2" },
+                { kanji: "カード", kana: "カード", meaning: "Credit card / Card", emoji: "💳", jlpt: "None" },
+                { kanji: "テレホンカード", kana: "テレホンカード", meaning: "Telephone card", emoji: "☎️", jlpt: "None" },
+                { kanji: "鉛筆", kana: "えんぴつ", meaning: "Pencil", emoji: "✏️", jlpt: "N2" },
+                { kanji: "ボールペン", kana: "ボールペン", meaning: "Ballpoint pen", emoji: "🖊️", jlpt: "None" },
+                { kanji: "シャープペンシル", kana: "シャープペンシル", meaning: "Mechanical pencil", emoji: "🖋️", jlpt: "None" },
+                { kanji: "かぎ", kana: "かぎ", meaning: "Key", emoji: "🔑", jlpt: "N5" },
+                { kanji: "時計", kana: "とけい", meaning: "Watch, clock", emoji: "⌚", jlpt: "N5" },
+                { kanji: "傘", kana: "かさ", meaning: "Umbrella", emoji: "☂️", jlpt: "N5" },
+                { kanji: "かばん", kana: "かばん", meaning: "Bag, briefcase", emoji: "👜", jlpt: "N5" },
+                { kanji: "カセットテープ", kana: "カセットテープ", meaning: "Cassette tape", emoji: "📼", jlpt: "None" },
+                { kanji: "テープレコーダー", kana: "テープレコーダー", meaning: "Tape recorder", emoji: "⏺️", jlpt: "None" },
+                { kanji: "テレビ", kana: "テレビ", meaning: "Television", emoji: "📺", jlpt: "None" },
+                { kanji: "ラジオ", kana: "ラジオ", meaning: "Radio", emoji: "📻", jlpt: "None" },
+                { kanji: "カメラ", kana: "カメラ", meaning: "Camera", emoji: "📷", jlpt: "None" },
+                { kanji: "コンピューター", kana: "コンピューター", meaning: "Computer", emoji: "💻", jlpt: "None" },
+                { kanji: "自動車", kana: "じどうしゃ", meaning: "Automobile, car", emoji: "🚗", jlpt: "N4" },
+                { kanji: "机", kana: "つくえ", meaning: "Desk", emoji: "🪑", jlpt: "N5" },
+                { kanji: "いす", kana: "いす", meaning: "Chair", emoji: "🪑", jlpt: "N5" },
+                { kanji: "チョコレート", kana: "チョコレート", meaning: "Chocolate", emoji: "🍫", jlpt: "None" },
+                { kanji: "コーヒー", kana: "コーヒー", meaning: "Coffee", emoji: "☕", jlpt: "None" },
+                { kanji: "英語", kana: "えいご", meaning: "English language", emoji: "🇬🇧", jlpt: "N5" },
+                { kanji: "日本語", kana: "にほんご", meaning: "Japanese language", emoji: "🇯🇵", jlpt: "N5" },
+                { kanji: "～語", kana: "～ご", meaning: "~ Language", emoji: "🗣️", jlpt: "N5" },
+                { kanji: "何", kana: "なん", meaning: "What", emoji: "❓", jlpt: "N5" },
+                { kanji: "そう", kana: "そう", meaning: "So", emoji: "💡", jlpt: "N5" },
+                { kanji: "違います", kana: "ちがいます", meaning: "No, it isn't / You are wrong", emoji: "🙅", jlpt: "N5" },
+                { kanji: "そうですか", kana: "そうですか", meaning: "I see / Is that so?", emoji: "😮", jlpt: "N5" },
+                { kanji: "あのう", kana: "あのう", meaning: "Well...", emoji: "💬", jlpt: "None" },
+                { kanji: "ほんの気持ちです", kana: "ほんのきもちです", meaning: "It's nothing / Token of gratitude", emoji: "🎁", jlpt: "N4" },
+                { kanji: "どうぞ", kana: "どうぞ", meaning: "Please / Here you are", emoji: "🤲", jlpt: "N5" },
+                { kanji: "どうも", kana: "どうも", meaning: "Well, thanks", emoji: "🙏", jlpt: "N5" },
+                { kanji: "どうもありがとうございます", kana: "どうもありがとうございます", meaning: "Thank you very much", emoji: "🙇", jlpt: "N5" },
+                { kanji: "これからお世話になります", kana: "これからおせわになります", meaning: "I hope for your kind assistance", emoji: "🤝", jlpt: "N3" },
+                { kanji: "こちらこそよろしく", kana: "こちらこそよろしく", meaning: "Pleased to meet you too", emoji: "✨", jlpt: "N5" }
+            ]
+        };
+
+        let currentQueue = [];
+        let totalWords = 0;
+        let mistakes = [];
+        let score = 0;
+        let currentWord = {};
+        let fullLessonList = [];
+
+        function startLesson() {
+            const lessonKey = document.getElementById('lesson-select').value;
+            fullLessonList = [...dictionary[lessonKey]]; 
+            
+            currentQueue = [...dictionary[lessonKey]];
+            currentQueue.sort(() => Math.random() - 0.5);
+            
+            totalWords = currentQueue.length;
+            mistakes = [];
+            score = 0;
+
+            document.getElementById('end-screen').style.display = 'none';
+            document.getElementById('game-container').style.display = 'block';
+            
+            updateProgressText();
+            loadNextQuestion();
+        }
+
+        function retryMistakes() {
+            currentQueue = [...mistakes];
+            currentQueue.sort(() => Math.random() - 0.5);
+            
+            totalWords = currentQueue.length;
+            mistakes = []; 
+            score = 0;
+
+            document.getElementById('end-screen').style.display = 'none';
+            document.getElementById('game-container').style.display = 'block';
+            
+            updateProgressText();
+            loadNextQuestion();
+        }
+
+        function updateProgressText() {
+            const completed = totalWords - currentQueue.length;
+            document.getElementById('progress-text').innerText = `${completed} / ${totalWords}`;
+        }
+
+        function showKana() {
+            document.getElementById('kana-display').style.display = 'block';
+            document.getElementById('hint-btn').style.display = 'none';
+        }
+
+        function loadNextQuestion() {
+            const feedbackBox = document.getElementById('feedback');
+            feedbackBox.innerHTML = "";
+            
+            if (currentQueue.length === 0) {
+                showEndScreen();
+                return;
+            }
+
+            currentWord = currentQueue.pop();
+            updateProgressText();
+
+            // Setup Kanji / Kana display logic
+            document.getElementById('kanji-display').innerText = currentWord.kanji;
+            document.getElementById('kana-display').innerText = currentWord.kana;
+            
+            const hintBtn = document.getElementById('hint-btn');
+            const kanaDisplay = document.getElementById('kana-display');
+
+            // If the kanji field is exactly the same as the kana field (e.g. katakana or pure hiragana words)
+            // Just show the reading immediately and hide the hint button.
+            if (currentWord.kanji === currentWord.kana) {
+                kanaDisplay.style.display = 'block';
+                hintBtn.style.display = 'none';
+            } else {
+                kanaDisplay.style.display = 'none';
+                hintBtn.style.display = 'block';
+            }
+
+            // Setup JLPT Badge
+            const badge = document.getElementById('jlpt-badge');
+            badge.innerText = currentWord.jlpt === "None" ? "KANA" : currentWord.jlpt;
+            badge.className = `jlpt-badge jlpt-${currentWord.jlpt.toLowerCase()}`;
+
+            let options = [currentWord];
+            while (options.length < 4) {
+                let randomWrong = fullLessonList[Math.floor(Math.random() * fullLessonList.length)];
+                if (!options.some(opt => opt.kanji === randomWrong.kanji)) {
+                    options.push(randomWrong);
+                }
+            }
+
+            options.sort(() => Math.random() - 0.5);
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = ""; 
+
+            options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'choice-btn';
+                button.id = `btn-${index}`;
+                
+                const isCorrect = option.kanji === currentWord.kanji;
+                
+                button.innerHTML = `<span class="emoji">${option.emoji}</span><span>${option.meaning}</span>`;
+                button.onclick = () => checkAnswer(button, isCorrect, options);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function checkAnswer(btn, isCorrect, currentOptions) {
+            const feedbackBox = document.getElementById('feedback');
+            const allButtons = document.querySelectorAll('.choice-btn');
+            
+            allButtons.forEach(b => b.style.pointerEvents = 'none');
+            
+            // Automatically reveal Kana when they answer so they can confirm it
+            document.getElementById('kana-display').style.display = 'block';
+            document.getElementById('hint-btn').style.display = 'none';
+            
+            if (isCorrect) {
+                btn.classList.add('correct');
+                feedbackBox.innerHTML = "✨ 正解! ✨";
+                feedbackBox.style.color = "#00b894";
+                score++;
+                
+                setTimeout(() => { loadNextQuestion(); }, 1000);
+            } else {
+                btn.classList.add('wrong');
+                feedbackBox.innerHTML = "❌ 違う!";
+                feedbackBox.style.color = "#d63031";
+                
+                if (!mistakes.some(m => m.kanji === currentWord.kanji)) {
+                    mistakes.push(currentWord);
+                }
+
+                allButtons.forEach(b => {
+                    if (b.innerHTML.includes(currentWord.meaning)) {
+                        b.classList.add('show-correct');
+                    }
+                });
+                
+                setTimeout(() => { loadNextQuestion(); }, 2000); // Give a bit more time to read the kanji/kana when wrong
+            }
+        }
+
+        function showEndScreen() {
+            document.getElementById('game-container').style.display = 'none';
+            document.getElementById('end-screen').style.display = 'block';
+            
+            const title = document.getElementById('score-title');
+            title.innerText = score === totalWords ? "🎉 Perfect Score!" : "Lesson Complete!";
+            
+            document.getElementById('final-score').innerText = `Score: ${score} / ${totalWords}`;
+            
+            const mistakesContainer = document.getElementById('mistakes-container');
+            const mistakesList = document.getElementById('mistakes-list');
+            
+            if (mistakes.length > 0) {
+                mistakesContainer.style.display = 'block';
+                mistakesList.innerHTML = mistakes.map(m => 
+                    `<div class="mistake-item">
+                        <strong>${m.kanji} ${m.kanji !== m.kana ? '(' + m.kana + ')' : ''}</strong><br>
+                        ${m.meaning} ${m.emoji}
+                    </div>`
+                ).join('');
+            } else {
+                mistakesContainer.style.display = 'none';
+            }
+        }
+
+        startLesson();
+    </script>
+</body>
+</html>
